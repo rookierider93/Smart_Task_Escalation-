@@ -1,0 +1,6 @@
+﻿node_modules
+dist
+smart_task.db
+database.db
+.vscode
+frontend/node_modules

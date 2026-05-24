@@ -1,0 +1,164 @@
+openapi: 3.0.3
+info:
+  title: Smart Task Escalation API
+  description: API for task management, escalation creation, notification triggers, and escalation status updates.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:4000
+    description: Local development server
+
+paths:
+  /tasks:
+    get:
+      summary: List tasks
+      responses:
+        '200':
+          description: A list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+    post:
+      summary: Create task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created successfully
+
+  /escalations:
+    get:
+      summary: Fetch escalation history
+      responses:
+        '200':
+          description: A list of escalation records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Escalation'
+    post:
+      summary: Create escalation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalationCreate'
+      responses:
+        '201':
+          description: Escalation created successfully
+        '400':
+          description: Invalid input or task already escalated
+
+  /escalations/{id}:
+    patch:
+      summary: Update escalation status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [pending, resolved, ignored]
+      responses:
+        '200':
+          description: Escalation status updated
+        '404':
+          description: Escalation not found
+
+  /notifications/trigger:
+    post:
+      summary: Notification trigger
+      description: Initiates the notification workflow for all pending escalations.
+      responses:
+        '202':
+          description: Notification process accepted and started
+        '500':
+          description: Internal server error during notification dispatch
+
+  /check-escalations:
+    post:
+      summary: Run escalation scan
+      description: Scan overdue tasks and create escalations for any un-escalated overdue tasks.
+      responses:
+        '200':
+          description: Escalation scan completed
+
+components:
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+        due_date:
+          type: string
+          format: date
+        assignee_id:
+          type: integer
+          nullable: true
+        manager_id:
+          type: integer
+          nullable: true
+    TaskCreate:
+      type: object
+      required:
+        - title
+        - due_date
+      properties:
+        title:
+          type: string
+        due_date:
+          type: string
+          format: date
+        assignee_id:
+          type: integer
+          nullable: true
+        manager_id:
+          type: integer
+          nullable: true
+    Escalation:
+      type: object
+      properties:
+        id:
+          type: integer
+        task_id:
+          type: integer
+        escalated_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, resolved, ignored]
+    EscalationCreate:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          type: integer
+        reason:
+          type: string
+          description: Optional reason for the manual escalation.
